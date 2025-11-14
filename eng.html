@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mouthless AI Talking Face</title>
+<style>
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: monospace;
+    height: 100vh;
+    background: #111;
+    color: #0f0;
+  }
+
+  pre.face {
+    font-size: 3em;
+    margin: 0;
+    text-align: center;
+  }
+
+  .waves, .bars {
+    display: flex;
+    margin: 10px 0;
+    gap: 2px;
+    height: 20px;
+  }
+
+  .wave, .bar {
+    width: 5px;
+    background: #0f0;
+    transition: height 0.1s;
+  }
+
+  #captions {
+    margin-top: 10px;
+    min-height: 20px;
+  }
+
+  .controls {
+    margin-top: 20px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  button, select, label {
+    font-size: 1em;
+    padding: 5px 10px;
+    background: #222;
+    color: #0f0;
+    border: 1px solid #0f0;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<pre class="face" id="face">|   |</pre>
+
+<div id="visualTop" class="waves"></div>
+<div id="visualBottom" class="waves"></div>
+
+<div id="captions"></div>
+
+<div class="controls">
+  <button onclick="setFace('neutral')">Neutral</button>
+  <button onclick="setFace('happy')">Happy</button>
+  <button onclick="setFace('sad')">Sad</button>
+  <button onclick="talk()">Talk</button>
+  <label>
+    <input type="checkbox" id="toggleCaptions" checked>
+    Captions
+  </label>
+  <label>
+    <input type="checkbox" id="toggleBarGraph">
+    Bar Graph Mode
+  </label>
+</div>
+
+<script>
+const faceEl = document.getElementById('face');
+const captionsEl = document.getElementById('captions');
+const visualTop = document.getElementById('visualTop');
+const visualBottom = document.getElementById('visualBottom');
+
+const faces = { neutral: '|   |', happy: '^   ^', sad: 'v   v' };
+
+function setFace(expression) {
+  faceEl.textContent = faces[expression];
+}
+
+// Create 20 bars/wave segments
+function createVisuals(container) {
+  container.innerHTML = '';
+  for (let i = 0; i < 20; i++) {
+    const div = document.createElement('div');
+    div.className = 'wave';
+    container.appendChild(div);
+  }
+}
+
+createVisuals(visualTop);
+createVisuals(visualBottom);
+
+let animating = false;
+
+// Animate soundwaves / bars
+function animateVisuals() {
+  if (!animating) return;
+  const modeBar = document.getElementById('toggleBarGraph').checked;
+  const topSegments = visualTop.children;
+  const bottomSegments = visualBottom.children;
+  for (let i = 0; i < topSegments.length; i++) {
+    const height = Math.random() * 20 + 5;
+    topSegments[i].style.height = height + 'px';
+    bottomSegments[i].style.height = height + 'px';
+    topSegments[i].className = modeBar ? 'bar' : 'wave';
+    bottomSegments[i].className = modeBar ? 'bar' : 'wave';
+  }
+  requestAnimationFrame(animateVisuals);
+}
+
+// Speech recognition and TTS
+function talk() {
+  if (!('speechSynthesis' in window) || !('webkitSpeechRecognition' in window)) {
+    alert('Your browser does not support TTS/STT.');
+    return;
+  }
+
+  animating = true;
+  const recognition = new webkitSpeechRecognition();
+  recognition.lang = 'en-US';
+  recognition.interimResults = false;
+  recognition.start();
+
+  recognition.onresult = function(event) {
+    const text = event.results[0][0].transcript;
+    if (document.getElementById('toggleCaptions').checked) {
+      captionsEl.textContent = text;
+    }
+
+    const utter = new SpeechSynthesisUtterance("You said: " + text);
+    utter.onend = () => { animating = false; };
+    speechSynthesis.speak(utter);
+
+    animateVisuals(); // Start visual animation
+  };
+
+  recognition.onerror = function(e) {
+    console.error(e);
+    animating = false;
+  };
+}
+</script>
+
+</body>
+</html>
